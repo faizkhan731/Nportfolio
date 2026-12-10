@@ -1,78 +1,53 @@
-// import Navbar from "./components/Navbar";
-// import Header from "./components/Header";
-// import About from "./components/About";
-// // import ThreeBackground from "./UI/ThreeBackground";
-// import Glow from "./components/Glow backgrounddistort ";
-// import SkillsMarquee from "./components/SkillsMarquee";
-// import Experience from "./components/Experience";
+import { MotionConfig } from "framer-motion";
 
-// function App() {
-//   return (
-//     <div className="relative min-h-screen">
-//       <Glow /> {/* Background khud animate hoga! */}
-//       <div className="relative z-10">
-//         <Navbar />
-//         <Header />
-//         <About />
-//         <SkillsMarquee />
-//         <Experience />
-//       </div>
-//     </div>
-//   );
-// }
-
-// export default App;
-
-import { BrowserRouter, Routes, Route } from "react-router-dom";
-
+import Intro from "./components/Intro";
+import Background from "./components/Background";
+import Cursor from "./components/Cursor";
+import Ruler from "./components/Ruler";
 import Navbar from "./components/Navbar";
+import CommandPalette from "./components/CommandPalette";
 import Header from "./components/Header";
-import About from "./components/About";
 import SkillsMarquee from "./components/SkillsMarquee";
+import About from "./components/About";
 import Experience from "./components/Experience";
-import Glow from "./components/Glow backgrounddistort ";
 import Projects from "./components/projects";
 import Contact from "./components/Contact";
-// import Footer from "./components/Footer";
+import Footer from "./components/Footer";
 import ChatBot from "./components/ChatBot";
 
-// Home page layout
-const Home = () => {
+export default function App() {
   return (
-    <>
-      <Header />
-      <About />
-      <SkillsMarquee />
-      <Experience />
-      <Projects />
-      <Contact />
-      <ChatBot />
-      {/* <Footer /> */}
-    </>
-  );
-};
-
-function App() {
-  return (
-    <BrowserRouter>
-      <div className="relative min-h-screen">
-        <Glow />
-        <div className="relative z-10">
-          <Navbar />
-
-          <Routes>
-            <Route path="/" element={<Home />} />
-            <Route path="/about" element={<About />} />
-            <Route path="/experience" element={<Experience />} />
-            <Route path="/projects" element={<Projects />} />
-            <Route path="/contact" element={<Contact />} />
-            {/* <Route path="/footer" element={<Footer />} /> */}
-            <Route path="/ChatBot" element={<ChatBot />} />
-          </Routes>
-        </div>
+    // reducedMotion="user" respects the OS "reduce motion" setting for all framer-motion animations
+    <MotionConfig reducedMotion="user">
+      <a
+        href="#main"
+        className="fixed left-4 top-4 z-[300] -translate-y-24 border border-ink bg-accent px-4 py-2 font-mono text-[12px] font-semibold uppercase text-on-accent transition-transform focus:translate-y-0"
+      >
+        Skip to content
+      </a>
+      {/* decorative / interactive chrome is hidden when the sheet is plotted (printed) */}
+      <div className="print:hidden">
+        <Intro />
+        <Background />
+        <Cursor />
+        <Ruler />
+        <Navbar />
+        <CommandPalette />
       </div>
-    </BrowserRouter>
+      <main id="main">
+        <Header />
+        <div className="print:hidden">
+          <SkillsMarquee />
+        </div>
+        <About />
+        <Experience />
+        <Projects />
+        <Contact />
+      </main>
+      <Footer />
+      <div className="print:hidden">
+        <ChatBot />
+      </div>
+    </MotionConfig>
   );
 }
-
-export default App;

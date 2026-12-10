@@ -1,20 +1,168 @@
 @import "tailwindcss";
 
-/* BACKGROUND ANIMATION LAYER */
-.bg-animate-layer {
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 0;
-
-  background:
-    radial-gradient(
-      var(--spread) at var(--x) var(--y),
-      rgba(0, 0, 0, 0.12),
-      rgba(255, 255, 255, 1) 70%
-    );
-
-  transition: background 0.08s ease-out;
+/* ───────── design tokens: two themes ───────── */
+:root,
+[data-theme="paper"] {
+  --bg: #efeadf; /* drafting paper */
+  --surface: #f8f5ee;
+  --ink: #101828;
+  --muted: #4b5466;
+  --line: rgba(16, 24, 40, 0.16);
+  --line-soft: rgba(16, 24, 40, 0.06);
+  --accent: #ff4a14; /* safety orange — fills, buttons */
+  --accent-ink: #c93206; /* same hue, dark enough for small text (>4.5:1 on paper) */
+  --accent-2: #7a1f2b; /* maroon, picked from the portrait's shirt */
+  --echo: var(--accent); /* offset echo behind the hero name */
+  --on-accent: #ffffff;
+}
+[data-theme="blueprint"] {
+  --bg: #0b2240; /* blueprint */
+  --surface: #0f2d52;
+  --ink: #e8f1ff;
+  --muted: #9bbbe2;
+  --line: rgba(232, 241, 255, 0.2);
+  --line-soft: rgba(232, 241, 255, 0.07);
+  --accent: #ffc933; /* amber */
+  --accent-ink: #ffc933;
+  --accent-2: #2b5fa3; /* steel blue: keeps the photo block calm so amber stays the single highlight */
+  --echo: color-mix(in oklab, #ffc933 50%, transparent);
+  --on-accent: #0b2240;
 }
 
+@theme inline {
+  --font-display: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
 
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-2: var(--accent-2);
+  --color-on-accent: var(--on-accent);
+}
+
+/* ───────── base ───────── */
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 72px;
+  background: var(--bg);
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-optical-sizing: auto;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+::selection {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+::-webkit-scrollbar { width: 10px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: var(--ink); border: 3px solid var(--bg); }
+
+/* ───────── drafting-sheet background ─────────
+   Static, GPU-cached layer. No mask / blur: the fade is a plain gradient on top. */
+.sheet-grid {
+  background-image:
+    linear-gradient(var(--line-soft) 1px, transparent 1px),
+    linear-gradient(90deg, var(--line-soft) 1px, transparent 1px),
+    linear-gradient(var(--line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--line) 1px, transparent 1px);
+  background-size: 24px 24px, 24px 24px, 120px 120px, 120px 120px;
+  transform: translateZ(0);
+}
+.sheet-fade {
+  background: linear-gradient(to bottom, transparent 0%, var(--bg) 100%);
+  opacity: 0.7;
+}
+
+/* side ruler ticks */
+.ruler {
+  background:
+    repeating-linear-gradient(to bottom, var(--ink) 0 1px, transparent 1px 40px) right / 14px 100% no-repeat,
+    repeating-linear-gradient(to bottom, var(--ink) 0 1px, transparent 1px 8px) right / 6px 100% no-repeat;
+  opacity: 0.55;
+}
+
+/* ───────── typography helpers ───────── */
+/* variable-font letters: weight + width morph on hover */
+/* Hover must NOT change a letter's width: a width change reflows the neighbours under the pointer and the
+   hover flickers ("vibrates"). So it only changes colour and lifts the glyph a little. */
+.vf {
+  font-variation-settings: "wght" 800, "wdth" 100;
+  transition: color 0.25s;
+}
+.vf:hover {
+  color: var(--accent);
+}
+.mono-label {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.hard-shadow {
+  box-shadow: 6px 6px 0 var(--ink);
+}
+/* diagonal hatching used for "confidential" panels */
+.hatch {
+  background-image: repeating-linear-gradient(45deg, var(--line) 0 1px, transparent 1px 9px);
+}
+
+/* ───────── cursor ───────── */
+.has-cursor,
+.has-cursor * {
+  cursor: none !important;
+}
+.has-cursor input,
+.has-cursor textarea {
+  cursor: text !important;
+}
+
+/* ───────── theme switch: circular wipe ───────── */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+/* ───────── keyframes ───────── */
+@keyframes spin-slow { to { transform: rotate(360deg); } }
+@keyframes blink { 50% { opacity: 0; } }
+.spin-slow { animation: spin-slow 22s linear infinite; will-change: transform; }
+.cursor-blink { animation: blink 1s steps(1) infinite; }
+
+/* ───────── "plot this sheet": clean A4 print of the page ───────── */
+@media print {
+  @page { size: A4; margin: 12mm; }
+  html, body { background: #fff !important; }
+  * {
+    opacity: 1 !important;
+    transform: none !important;
+    clip-path: none !important;
+    animation: none !important;
+    box-shadow: none !important;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  section { padding-top: 14mm !important; padding-bottom: 0 !important; min-height: 0 !important; break-inside: avoid-page; }
+  h1 { font-size: 72pt !important; }
+  h2 { font-size: 40pt !important; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .spin-slow, .cursor-blink { animation: none; }
+}
