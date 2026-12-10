@@ -1,122 +1,57 @@
-// "use client";
+import { useRef } from "react";
+import { motion, useAnimationFrame, useInView, useMotionValue, useScroll, useSpring, useTransform, useVelocity } from "framer-motion";
+import { wrap } from "../ui/motion";
 
-// import Marquee from "react-fast-marquee";
-// import {
-//     FaReact,
-//     FaNodeJs,
-//     FaJs,
-//     FaHtml5,
-//     FaCss3Alt,
-// } from "react-icons/fa";
+const words = ["React", "Next.js", "Node.js", "Express", "MongoDB", "MySQL", "Tailwind", "JWT", "Vercel"];
 
-// const skills = [
-//     { name: "React", icon: FaReact },
-//     { name: "Node.js", icon: FaNodeJs },
-//     { name: "JavaScript", icon: FaJs },
-//     { name: "HTML", icon: FaHtml5 },
-//     { name: "CSS", icon: FaCss3Alt },
-// ];
-
-// export default function SkillsMarquee() {
-//     return (
-//         <div className="w-full py-10 mt-4  max-w-5xl mx-auto">
-//             <Marquee speed={40} pauseOnHover autoFill gradient={false}>
-//                 {skills.map((skill, index) => {
-//                     const Icon = skill.icon;
-
-//                     return (
-//                         <div key={index} className="mx-6">
-//                             <div className="group relative flex h-20 w-20 cursor-pointer flex-col items-center justify-center rounded-full bg-white transition-transform duration-300 hover:scale-110">
-
-//                                 {/* Icon */}
-//                                 <span className="mb-2 text-[14px] font-medium text-black opacity-0 transition-opacity duration-300 group-hover:opacity-100">
-//                                     {skill.name}
-//                                 </span>
-//                                 <Icon className="text-8xl text-black" />
-
-//                                 {/* Name (inside, bottom) */}
-
-//                             </div>
-//                         </div>
-//                     );
-//                 })}
-//             </Marquee>
-//         </div>
-//     );
-// }
-
-"use client";
-
-// import Marquee from "react-fast-marquee";
-import Marquee from "react-fast-marquee";
-import {
-    FaReact,
-    FaNodeJs,
-    FaJs,
-    FaHtml5,
-    FaCss3Alt,
-    FaVuejs,
-} from "react-icons/fa";
-
-import {
-    SiNextdotjs,
-    SiMongodb,
-    SiMysql,
-    SiTailwindcss,
-    SiVercel,
-    SiNetlify,
-} from "react-icons/si";
-
-const skills = [
-    // Frontend
-    { name: "HTML", icon: FaHtml5 },
-    { name: "CSS", icon: FaCss3Alt },
-    { name: "JavaScript", icon: FaJs },
-    { name: "React", icon: FaReact },
-    { name: "Next.js", icon: SiNextdotjs },
-    { name: "Vue.js", icon: FaVuejs },
-    { name: "Tailwind CSS", icon: SiTailwindcss },
-
-    // Backend / DB
-    { name: "Node.js", icon: FaNodeJs },
-    { name: "MongoDB", icon: SiMongodb },
-    { name: "MySQL", icon: SiMysql },
-
-    // Deployment
-    { name: "Vercel", icon: SiVercel },
-    { name: "Netlify", icon: SiNetlify },
-];
-
+/**
+ * One marquee row whose speed (and direction) follows scroll velocity.
+ * Perf: runs only while on screen, clamps frame delta, own compositor layer.
+ */
 export default function SkillsMarquee() {
-    return (
-        <div className="w-full py-10 mt-4 max-w-5xl mx-auto relative">
-            {/* Left fade shadow */}
-            <div className="absolute left-0 top-0 bottom-0 w-36 bg-gradient-to-r from-white to-transparent z-10 pointer-events-none" />
+  const wrapRef = useRef(null);
+  const onScreen = useInView(wrapRef, { margin: "100px" });
 
-            {/* Right fade shadow */}
-            <div className="absolute right-0 top-0 bottom-0 w-36  bg-gradient-to-l from-white to-transparent z-10 pointer-events-none" />
+  const x0 = useMotionValue(0);
+  const { scrollY } = useScroll();
+  const velocity = useVelocity(scrollY);
+  const smooth = useSpring(velocity, { damping: 50, stiffness: 400 });
+  const factor = useTransform(smooth, [0, 1000], [0, 5], { clamp: false });
+  const dir = useRef(1);
+  const x = useTransform(x0, (v) => `${wrap(-25, -50, v)}%`);
 
-            <Marquee speed={40} pauseOnHover autoFill gradient={false}>
-                {skills.map((skill, index) => {
-                    const Icon = skill.icon;
+  useAnimationFrame((_, delta) => {
+    if (!onScreen) return;
+    let move = dir.current * -3.2 * (Math.min(delta, 50) / 1000);
+    const f = factor.get();
+    if (f < 0) dir.current = -1;
+    else if (f > 0) dir.current = 1;
+    move += dir.current * move * f;
+    x0.set(x0.get() + move);
+  });
 
-                    return (
-                        <div key={index} className="mx-6">
-                            <div className="group relative flex h-20 w-20 cursor-pointer flex-col items-center justify-center rounded-full bg-white transition-transform duration-300 hover:scale-110">
+  const unit = (
+    <span className="flex shrink-0 items-center gap-7 pr-7">
+      {words.map((w) => (
+        <span key={w} className="flex items-center gap-7">
+          <span>{w}</span>
+          <span className="text-accent">✱</span>
+        </span>
+      ))}
+    </span>
+  );
 
-                                {/* Icon */}
-                                <span className="mb-2 text-[14px] font-medium text-black opacity-0 transition-opacity duration-300 group-hover:opacity-100">
-                                    {skill.name}
-                                </span>
-                                <Icon className="text-8xl text-black" />
-
-                                {/* Name (inside, bottom) */}
-
-                            </div>
-                        </div>
-                    );
-                })}
-            </Marquee>
-        </div>
-    );
+  return (
+    <div ref={wrapRef} aria-label="Technologies I work with" className="overflow-hidden whitespace-nowrap border-y border-ink bg-ink py-4 text-bg">
+      <motion.div
+        style={{ x }}
+        className="flex w-max font-display text-[clamp(48px,7vw,104px)] font-extrabold uppercase leading-[1.05] tracking-[-0.035em] will-change-transform"
+      >
+        {unit}
+        {unit}
+        {unit}
+        {unit}
+      </motion.div>
+    </div>
+  );
 }
